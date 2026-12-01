@@ -1,4 +1,5 @@
 from typing import Iterable
+from esdlvalidator.core.esdl import utils as esdlUtils
 from esdlvalidator.validation.functions import utils
 from esdlvalidator.validation.functions.function import FunctionFactory, FunctionCheck, FunctionDefinition, \
     ArgDefinition, FunctionType, CheckResult
@@ -14,6 +15,7 @@ class ReferenceCountInRange(FunctionCheck):
             "If 'allowed_counts' is provided it takes priority over 'min'/'max'.",
             [
                 ArgDefinition("referenceType", "An iterable reference type to be checked", True),
+                ArgDefinition("exclude_type", "Do not count references of this ESDL type (string or list of strings, e.g. 'ProfileConstraint')", False),
                 ArgDefinition("min", "Minimum value of the range (used when 'allowed_counts' is not specified)", False),
                 ArgDefinition("max", "Maximum value of the range (used when 'allowed_counts' is not specified)", False),
                 ArgDefinition("allowed_counts", "A list of integers representing the only valid reference counts (e.g. [2, 4])", False),
@@ -48,18 +50,26 @@ class ReferenceCountInRange(FunctionCheck):
         if not isinstance(r, Iterable):
             raise TypeError(f"Reference '{referenceType}' is not iterable")
 
+        exclude_type = self.args.get("exclude_type")
+        label = f"[{referenceType}]"
+        if exclude_type is not None:
+            type_list = [exclude_type] if isinstance(exclude_type, str) else list(exclude_type)
+            excluded = tuple(esdlUtils.get_esdl_class_from_string(t)[0] for t in type_list)
+            r = [e for e in r if not isinstance(e, excluded)]
+            label = f"[{referenceType}] (excluding {' and '.join(type_list)})"
+
         count = len(r)
         msg = None
 
         if allowed_counts is not None:
             if count not in allowed_counts:
                 allowed_str = ", ".join(str(v) for v in allowed_counts)
-                msg = f"{self.value.name} (id: {self.value.id}) has ({count}) [{referenceType}], but expected one of [{allowed_str}]"
+                msg = f"{self.value.name} (id: {self.value.id}) has ({count}) {label}, but expected one of [{allowed_str}]"
         else:
             if count > max_val:
-                msg = f"{self.value.name} (id: {self.value.id}) has ({count}) [{referenceType}], more than the allowed maximum ({max_val})"
+                msg = f"{self.value.name} (id: {self.value.id}) has ({count}) {label}, more than the allowed maximum ({max_val})"
             elif count < min_val:
-                msg = f"{self.value.name} (id: {self.value.id}) has ({count}) [{referenceType}], less than the allowed minimum ({min_val})"
+                msg = f"{self.value.name} (id: {self.value.id}) has ({count}) {label}, less than the allowed minimum ({min_val})"
 
         if msg:
             if self.args.get("resultMsgJSON"):
