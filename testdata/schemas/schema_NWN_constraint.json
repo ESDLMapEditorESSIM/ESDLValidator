@@ -170,6 +170,62 @@
             }
         },
         {
+            "name": "enabled_asset_constraint_not_used",
+            "description": "An ENABLED GeothermalSource, HeatPump, GasHeater, ElectricBoiler, HeatStorage (including ATES), HeatExchange or Pipe is sized by its attribute (power, aggregation count, volume, capacity or diameter). Constraints are ignored by the optimizer and should not be defined.",
+            "type": "warning",
+            "message": "Constraints are ignored when state is ENABLED. Only define the size attribute (power, aggregation count, volume, capacity or diameter) and remove the constraint(s).",
+            "selects": [{
+                    "function": "get",
+                    "alias": "assets",
+                    "args": {
+                        "type": ["GeothermalSource", "HeatPump", "GasHeater", "ElectricBoiler", "HeatStorage", "HeatExchange", "Pipe"],
+                        "filter": [
+                            {"attribute": "state", "match": ["ENABLED", "Unset"]}
+                        ]
+                    }
+                }
+            ],
+            "check": {
+                "function": "reference_count_in_range",
+                "dataset": "assets",
+                "args": {
+                    "referenceType": "constraint",
+                    "min": 0,
+                    "max": 0,
+                    "resultMsgJSON": true
+                }
+            }
+        },
+        {
+            "name": "enabled_heatproducer_rangedconstraint_not_used",
+            "description": "An ENABLED HeatProducer (including ResidualHeatSource) is sized by its power attribute. A ProfileConstraint (upper producer profile) is allowed, but any other constraint, such as a RangedConstraint, is ignored by the optimizer and should not be defined.",
+            "type": "warning",
+            "message": "A RangedConstraint is ignored when state is ENABLED. Only define the power attribute (an optional ProfileConstraint is allowed) and remove the other constraint(s).",
+            "selects": [{
+                    "function": "get",
+                    "alias": "assets",
+                    "args": {
+                        "type": ["HeatProducer"],
+                        "exclude_type": ["SolarCollector", "GeothermalSource"],
+                        "filter": [
+                            {"attribute": "state", "match": ["ENABLED", "Unset"]}
+                        ]
+                    }
+                }
+            ],
+            "check": {
+                "function": "reference_count_in_range",
+                "dataset": "assets",
+                "args": {
+                    "referenceType": "constraint",
+                    "exclude_type": "ProfileConstraint",
+                    "min": 0,
+                    "max": 0,
+                    "resultMsgJSON": true
+                }
+            }
+        },
+        {
             "name": "optional_heatproducer_constraint_required",
             "description": "An OPTIONAL HeatProducer (including subclasses such as ResidualHeatSource) must have a RangedConstraint (with range.maxValue set) defined. A ProfileConstraint is optional, but if specified, its maximum profile must be set.",
             "type": "error",

@@ -685,7 +685,7 @@
                         }
                     },
                     "null_checks": [
-                        { "attribute": "multiplier", "count_as_null": [0.0] },
+                        { "attribute": "multiplier", "count_as_null": [0.0], "allow_unset": true }, 
                         { "attribute": "profileQuantityAndUnit", "count_as_null": [] }
                     ],
                     "valid_checks": [
